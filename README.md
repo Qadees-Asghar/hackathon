@@ -1,1 +1,71 @@
-# hackathon
+# SyncGuard
+
+Real-time data synchronization engine - Cloud Forge AI Hackathon '26 (UET Lahore).
+
+Several clients (devices or services) create, update and delete records, sometimes while offline.
+SyncGuard versions every record, detects when a client submits a change based on an outdated
+version, resolves the conflict with a documented strategy, lets clients pull everything that changed
+since their last sync, and keeps a full audit history of updates and conflict outcomes.
+
+## Status
+
+| Phase | Scope | State |
+|---|---|---|
+| 0 | Audit and plan | Done - [docs/PLAN.md](docs/PLAN.md) |
+| 1 | Backend skeleton, schema, frozen API contract | Done - this branch |
+| 2 | Clients, records, push/pull | Next |
+| 3 | Conflict detection, strategies, audit | Planned |
+| 4-7 | Tests, demo, UI, extras | Planned |
+
+Only `GET /api/health` is implemented so far. The full API is specified in
+[docs/API_CONTRACT.md](docs/API_CONTRACT.md).
+
+## Stack
+
+Node.js 22, TypeScript, Express, PostgreSQL, TypeORM (migrations only), Zod validation, Jest + Supertest.
+
+## Quick start
+
+Prerequisites: Node.js 22+, Docker Desktop.
+
+```bash
+docker compose up -d                 # Postgres with databases syncguard + syncguard_test
+cd backend
+cp .env.example .env
+npm install
+npm run migration:run                # create the schema
+npm run dev                          # http://localhost:4000/api/health
+```
+
+Port 5432 already in use? Start Postgres on another port and point the backend at it:
+
+```bash
+SYNCGUARD_DB_PORT=5433 docker compose up -d    # then set DB_PORT=5433 in backend/.env
+```
+
+## Checks
+
+```bash
+cd backend
+npm run verify       # typecheck + tests (needs the test database) + build
+```
+
+CI runs the same steps plus `npm audit --omit=dev --audit-level=high` on every pull request.
+
+## Documentation
+
+- [docs/PLAN.md](docs/PLAN.md) - audit of the starting repository, design decisions, roadmap, team split
+- [docs/API_CONTRACT.md](docs/API_CONTRACT.md) - frozen API v1
+- [docs/DATABASE.md](docs/DATABASE.md) - schema and concurrency mechanisms
+
+## Team rules (short)
+
+- Never commit to `main`; work on a feature branch and open a PR.
+- Stay inside the folders you own (PLAN.md section 7).
+- Schema changes go in a new migration, agreed with the team first.
+- Never commit `.env` or credentials.
+
+## Credits
+
+Backend skeleton (error handling, validation middleware, data source, Dockerfile, CI layout) adapted
+from [vc-vishva/collab-doc-editor](https://github.com/vc-vishva/collab-doc-editor).
