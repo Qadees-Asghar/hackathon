@@ -84,7 +84,6 @@ describe('conflict detection (stale baseVersion)', () => {
     const ra = await push(a, [{ operationId: opId(), type: 'update', recordId: rec.id, baseVersion: 1, data: { title: 'From A' } }]);
     expect(ra.body.data.results[0]).toMatchObject({ outcome: 'applied', version: 2 });
 
-    // Phase 2: every strategy resolves as REJECT. Phase 3 replaces this with merging.
     const rb = await push(b, [{ operationId: opId(), type: 'update', recordId: rec.id, baseVersion: 1, data: { title: 'From B' } }], 'REJECT');
     const result = rb.body.data.results[0];
     expect(result).toMatchObject({ outcome: 'rejected', version: 2 });
@@ -106,7 +105,10 @@ describe('conflict detection (stale baseVersion)', () => {
   it('answers 409 on the single-op endpoint when a stale change is rejected', async () => {
     const rec = await createTask(a, { title: 'x' });
     await request(app).put(`/api/records/${rec.id}`).set(a.auth).send({ baseVersion: 1, data: { title: 'y' } });
-    const res = await request(app).put(`/api/records/${rec.id}`).set(b.auth).send({ baseVersion: 1, data: { title: 'z' } });
+    const res = await request(app)
+      .put(`/api/records/${rec.id}`)
+      .set(b.auth)
+      .send({ baseVersion: 1, data: { title: 'z' }, strategy: 'REJECT' });
     expect(res.status).toBe(409);
     expect(res.body.error.code).toBe('CONFLICT');
     expect(res.body.error.details.outcome).toBe('rejected');
@@ -114,14 +116,14 @@ describe('conflict detection (stale baseVersion)', () => {
 
   it('treats a create on an existing id as a stale change (base 0)', async () => {
     const rec = await createTask(a, { title: 'first' });
-    const res = await push(b, [{ operationId: opId(), type: 'create', recordId: rec.id, collection: 'tasks', data: { title: 'second' } }]);
+    const res = await push(b, [{ operationId: opId(), type: 'create', recordId: rec.id, collection: 'tasks', data: { title: 'second' } }], 'REJECT');
     expect(res.body.data.results[0]).toMatchObject({ outcome: 'rejected', conflict: { baseVersion: 0, serverVersion: 1 } });
   });
 
   it('detects a stale delete', async () => {
     const rec = await createTask(a, { title: 'x' });
     await push(a, [{ operationId: opId(), type: 'update', recordId: rec.id, baseVersion: 1, data: { title: 'y' } }]);
-    const res = await push(b, [{ operationId: opId(), type: 'delete', recordId: rec.id, baseVersion: 1 }]);
+    const res = await push(b, [{ operationId: opId(), type: 'delete', recordId: rec.id, baseVersion: 1 }], 'REJECT');
     expect(res.body.data.results[0]).toMatchObject({ outcome: 'rejected', record: { deleted: false } });
   });
 });

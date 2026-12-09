@@ -1,0 +1,15 @@
+# Phase log and handoffs
+
+One file per phase. Each records what was built, how it was verified, the decisions made, known
+limitations, and a handoff: what the next person needs to know to continue. Read the latest one
+before starting work.
+
+| Phase | File | PR | State |
+|---|---|---|---|
+| 0 | [PHASE_0_AUDIT.md](PHASE_0_AUDIT.md) | merged with #2 | Done |
+| 1 | [PHASE_1_SCAFFOLD.md](PHASE_1_SCAFFOLD.md) | [#2](https://github.com/Qadees-Asghar/hackathon/pull/2) | Done |
+| 2 | [PHASE_2_CORE_SYNC.md](PHASE_2_CORE_SYNC.md) | [#3](https://github.com/Qadees-Asghar/hackathon/pull/3) | Done |
+| 3 | [PHASE_3_RESOLUTION.md](PHASE_3_RESOLUTION.md) | [#4](https://github.com/Qadees-Asghar/hackathon/pull/4) | In review |
+
+Template for new phases: Goal, Delivered, Files, Verification, Decisions, Known limitations,
+Handoff (next steps, who can work in parallel, gotchas).
