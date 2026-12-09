@@ -1,0 +1,26 @@
+{
+  "name": "syncguard-deploy-spike",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Throwaway hello-world app to prove the Neon + Render/Railway deploy pipeline. Not part of the SyncGuard backend.",
+  "main": "dist/server.js",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "start": "node dist/server.js"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "license": "MIT",
+  "type": "commonjs",
+  "dependencies": {
+    "express": "^5.3.0",
+    "pg": "^8.23.1"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.6",
+    "@types/node": "^26.6.11",
+    "@types/pg": "^8.23.1",
+    "typescript": "^7.0.2"
+  }
+}
