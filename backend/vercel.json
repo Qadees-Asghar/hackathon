@@ -5,5 +5,5 @@
   "buildCommand": "npm run build && node node_modules/typeorm/cli.js migration:run -d dist/config/data-source.js",
   "outputDirectory": "public",
   "rewrites": [{ "source": "/(.*)", "destination": "/api" }],
-  "functions": { "api/index.js": { "includeFiles": "dist/**" } }
+  "functions": { "api/index.js": { "includeFiles": "{dist/**,node_modules/swagger-ui-dist/**}" } }
 }
