@@ -14,6 +14,7 @@ before starting work.
 | 5 | [PHASE_5_DEPLOY.md](PHASE_5_DEPLOY.md) | [#7](https://github.com/Qadees-Asghar/hackathon/pull/7) | Done |
 | 6 | [PHASE_6_SUBMISSION.md](PHASE_6_SUBMISSION.md) | [#8](https://github.com/Qadees-Asghar/hackathon/pull/8) | Done |
 | 7 | [PHASE_7_DEMO_PAGE.md](PHASE_7_DEMO_PAGE.md) | [#10](https://github.com/Qadees-Asghar/hackathon/pull/10) | Done |
+| 8 | presentation guide: [../PRESENTATION.md](../PRESENTATION.md) (docs only) | [#11](https://github.com/Qadees-Asghar/hackathon/pull/11) | Done |
 
 Template for new phases: Goal, Delivered, Files, Verification, Decisions, Known limitations,
 Handoff (next steps, who can work in parallel, gotchas).
