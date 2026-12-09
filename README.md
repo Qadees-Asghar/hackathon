@@ -90,6 +90,7 @@ With the server running:
 
 | What | How |
 |---|---|
+| Sample/seed data | `node scripts/seed.mjs` (two clients, five sample tasks; pass a URL for a deployed API) |
 | Full demo app (React, Hozaifa) | `cd frontend && npm ci && npm run dev`, open http://localhost:5173 (see [frontend/README.md](frontend/README.md)) |
 | Two-device demo in the browser | open http://localhost:4000/demo (go offline on both, edit the same task, sync, read the conflict log) |
 | Interactive API docs | open http://localhost:4000/api/docs (register a client, click Authorize, paste the key) |
