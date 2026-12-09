@@ -1,5 +1,5 @@
 import { randomUUID } from 'crypto';
-import { EntityManager } from 'typeorm';
+import { EntityManager, In } from 'typeorm';
 import type { QueryDeepPartialEntity } from 'typeorm/query-builder/QueryPartialEntity';
 import { AppDataSource } from '../../config/data-source';
 import {
@@ -246,12 +246,7 @@ async function conflictPath(
       ? await m.getRepository(RecordVersion).findOne({ where: { recordId: current.id, version: baseVersion } })
       : null;
 
-  let serverPriority = 0;
-  if (current.updatedByClientId) {
-    const lastWriter = await m.getRepository(Client).findOne({ where: { id: current.updatedByClientId } });
-    serverPriority = lastWriter?.priority ?? 0;
-  }
-
+  const priorities = await serverSidePriorities(m, current, baseVersion, base?.data ?? null);
   const incoming: RecordData | null = op.type === 'delete' ? null : op.data;
   const serverVersion = current.version;
   const serverData = { ...current.data };
@@ -264,13 +259,14 @@ async function conflictPath(
     serverDeleted: current.deleted,
     incoming,
     incomingPriority: client.priority,
-    serverPriority,
+    serverFieldPriority: priorities.byField,
+    serverDefaultPriority: priorities.lastWriter,
   });
 
   let record = current;
   let newVersionOpType: OperationType | undefined;
   if (resolution.action === 'write') {
-    current.data = resolution.result ?? current.data;
+    current.data = resolution.result;
     current.deleted = resolution.deleted;
     current.version += 1;
     record = await commitChange(m, current, client.id);
@@ -288,14 +284,52 @@ async function conflictPath(
       strategy,
       baseVersion,
       serverVersion,
-      resultVersion: resolution.action === 'write' ? record.version : null,
+      // reject: nothing written. write/noop: the record now holds the resolved state.
+      resultVersion: resolution.action === 'reject' ? null : record.version,
       baseData: base?.data ?? null,
       serverData,
       incomingData: incoming,
-      resultData: resolution.action === 'write' ? record.data : null,
+      resultData: resolution.action === 'reject' ? null : record.data,
       fieldDecisions: resolution.fieldDecisions,
     },
   };
+}
+
+/**
+ * For FIELD_PRIORITY: which client last changed each field after the base
+ * version, and its priority. Walks the version history from base to current,
+ * so a field keeps the priority of whoever actually wrote it, not just the
+ * record's latest writer.
+ */
+async function serverSidePriorities(
+  m: EntityManager,
+  current: SyncRecord,
+  baseVersion: number,
+  baseData: RecordData | null,
+): Promise<{ byField: Record<string, number>; lastWriter: number }> {
+  const versions = await m
+    .getRepository(RecordVersion)
+    .createQueryBuilder('v')
+    .where('v.record_id = :id AND v.version > :base', { id: current.id, base: baseVersion })
+    .orderBy('v.version', 'ASC')
+    .getMany();
+
+  const writerOf: Record<string, string | null> = {};
+  let previous: RecordData = baseData ?? {};
+  for (const v of versions) {
+    for (const field of new Set([...Object.keys(previous), ...Object.keys(v.data)])) {
+      if (previous[field] !== v.data[field]) writerOf[field] = v.clientId;
+    }
+    previous = v.data;
+  }
+
+  const ids = [...new Set([...Object.values(writerOf), current.updatedByClientId].filter((x): x is string => !!x))];
+  const clients = ids.length ? await m.getRepository(Client).findBy({ id: In(ids) }) : [];
+  const priorityOf = (id: string | null | undefined) => clients.find((c) => c.id === id)?.priority ?? 0;
+
+  const byField: Record<string, number> = {};
+  for (const [field, id] of Object.entries(writerOf)) byField[field] = priorityOf(id);
+  return { byField, lastWriter: priorityOf(current.updatedByClientId) };
 }
 
 /** Writes the audit rows for a decided operation and builds the client response. */
