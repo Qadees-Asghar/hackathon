@@ -133,8 +133,3 @@ CI runs the same steps plus `npm audit --omit=dev --audit-level=high` on every p
 - Stay inside the folders you own (PLAN.md section 7).
 - Schema changes go in a new migration, agreed with the team first.
 - Never commit `.env` or credentials.
-
-## Credits
-
-Backend skeleton (error handling, validation middleware, data source, Dockerfile, CI layout) adapted
-from [vc-vishva/collab-doc-editor](https://github.com/vc-vishva/collab-doc-editor).
