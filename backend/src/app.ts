@@ -3,6 +3,7 @@ import express, { Application } from 'express';
 import rateLimit from 'express-rate-limit';
 import helmet from 'helmet';
 import morgan from 'morgan';
+import path from 'path';
 import { env } from './config/env';
 import { errorHandler, notFoundHandler } from './middlewares/error-handler';
 import { apiRouter } from './routes';
@@ -35,6 +36,8 @@ export function createApp(): Application {
 
   // The bare host URL leads to the interactive API docs.
   app.get('/', (_req, res) => res.redirect('/api/docs/'));
+  // Two-device demo page (static, no build step).
+  app.use('/demo', express.static(path.join(__dirname, '..', 'public', 'demo')));
   app.use('/api', apiRouter);
 
   app.use(notFoundHandler);

@@ -13,6 +13,7 @@ before starting work.
 | 4 | [PHASE_4_API_DOCS.md](PHASE_4_API_DOCS.md) | [#6](https://github.com/Qadees-Asghar/hackathon/pull/6) | Done |
 | 5 | [PHASE_5_DEPLOY.md](PHASE_5_DEPLOY.md) | [#7](https://github.com/Qadees-Asghar/hackathon/pull/7) | Done |
 | 6 | [PHASE_6_SUBMISSION.md](PHASE_6_SUBMISSION.md) | [#8](https://github.com/Qadees-Asghar/hackathon/pull/8) | Done |
+| 7 | [PHASE_7_DEMO_PAGE.md](PHASE_7_DEMO_PAGE.md) | [#10](https://github.com/Qadees-Asghar/hackathon/pull/10) | Done |
 
 Template for new phases: Goal, Delivered, Files, Verification, Decisions, Known limitations,
 Handoff (next steps, who can work in parallel, gotchas).
