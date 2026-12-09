@@ -76,7 +76,7 @@ docker run -d --rm --name spike-pg -e POSTGRES_PASSWORD=<local-password> -p 5543
 
 | Setting | Value |
 |---|---|
-| Branch | The branch to deploy (spike: `docs/huzefa-testing`; later `main`) |
+| Branch | The branch to deploy (spike: `docs/hozaifa-testing`; later `main`) |
 | Root Directory | `deploy-spike` |
 | Runtime | Node |
 | Build Command | `npm ci --include=dev && npm run build` |
