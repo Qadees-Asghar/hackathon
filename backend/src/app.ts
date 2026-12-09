@@ -35,7 +35,7 @@ export function createApp(): Application {
   }
 
   // The bare host URL leads to the interactive API docs.
-  app.get('/', (_req, res) => res.redirect('/api/docs/'));
+  app.get('/', (_req, res) => res.redirect('/demo/'));
   // Two-device demo page (static, no build step).
   app.use('/demo', express.static(path.join(__dirname, '..', 'public', 'demo')));
   app.use('/api', apiRouter);
