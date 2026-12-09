@@ -109,7 +109,9 @@ CI runs the same steps plus `npm audit --omit=dev --audit-level=high` on every p
 - [docs/PLAN.md](docs/PLAN.md) - audit of the starting repository, design decisions, roadmap, team split
 - [docs/API_CONTRACT.md](docs/API_CONTRACT.md) - frozen API v1
 - [docs/API_EXAMPLES.md](docs/API_EXAMPLES.md) - cURL examples with sample data
-- [docs/CONFLICT_RESOLUTION.md](docs/CONFLICT_RESOLUTION.md) - conflict detection and resolution rules
+- [docs/CONFLICT_RESOLUTION.md](docs/CONFLICT_RESOLUTION.md) - conflict rules and 10 worked examples
+- [docs/TESTING.md](docs/TESTING.md) - test scenario catalogue mapped to the six requirements
+- [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) - deploy on Neon + Render; early trial notes in [docs/DEPLOYMENT_SPIKE.md](docs/DEPLOYMENT_SPIKE.md)
 - [docs/DATABASE.md](docs/DATABASE.md) - schema and concurrency mechanisms
 
 ## Team rules (short)
