@@ -9,7 +9,7 @@ before starting work.
 | 0 | [PHASE_0_AUDIT.md](PHASE_0_AUDIT.md) | merged with #2 | Done |
 | 1 | [PHASE_1_SCAFFOLD.md](PHASE_1_SCAFFOLD.md) | [#2](https://github.com/Qadees-Asghar/hackathon/pull/2) | Done |
 | 2 | [PHASE_2_CORE_SYNC.md](PHASE_2_CORE_SYNC.md) | [#3](https://github.com/Qadees-Asghar/hackathon/pull/3) | Done |
-| 3 | [PHASE_3_RESOLUTION.md](PHASE_3_RESOLUTION.md) | [#4](https://github.com/Qadees-Asghar/hackathon/pull/4) | In review |
+| 3 | [PHASE_3_RESOLUTION.md](PHASE_3_RESOLUTION.md) | [#4](https://github.com/Qadees-Asghar/hackathon/pull/4) | Done |
 
 Template for new phases: Goal, Delivered, Files, Verification, Decisions, Known limitations,
 Handoff (next steps, who can work in parallel, gotchas).
