@@ -1,4 +1,4 @@
-# SyncGuard
+# SyncGuard.
 
 Real-time data synchronization engine - Cloud Forge AI Hackathon '26 (UET Lahore).
 
