@@ -16,7 +16,8 @@ since their last sync, and keeps a full audit history of updates and conflict ou
 | 2 | Clients + API keys, records CRUD, push/pull, change feed, conflict detection | Done |
 | 3 | Resolution strategies (field merge, priority), audit and history endpoints | Done |
 | 4 | Swagger UI, Postman collection, cURL examples, demo script | Done |
-| 5-7 | Demo UI, deployment, final polish | Next |
+| 5 | Deployment readiness (Render + Neon), see [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) | Done, not deployed yet |
+| 6-7 | Demo UI (frontend/), final polish | In progress |
 
 The API is specified in [docs/API_CONTRACT.md](docs/API_CONTRACT.md); conflict rules in
 [docs/CONFLICT_RESOLUTION.md](docs/CONFLICT_RESOLUTION.md). Per-phase work logs and handoffs:

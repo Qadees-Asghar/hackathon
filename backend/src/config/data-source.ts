@@ -21,7 +21,7 @@ export const AppDataSource = new DataSource({
   type: 'postgres',
   ...connection,
   synchronize: false,
-  ssl: env.DB_SSL ? { rejectUnauthorized: false } : false,
+  ssl: env.DB_SSL === 'false' ? false : { rejectUnauthorized: env.DB_SSL === 'true' },
   // Tests trigger constraint errors on purpose; keep their output readable.
   logging: env.NODE_ENV === 'test' ? false : ['error', 'warn'],
   entities: [path.join(__dirname, '..', 'entities', '*.entity.{ts,js}')],

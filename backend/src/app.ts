@@ -10,6 +10,8 @@ import { apiRouter } from './routes';
 /** Builds the Express app. Kept separate from server.ts so tests can mount it. */
 export function createApp(): Application {
   const app = express();
+  // Behind a host's load balancer, take the client IP from X-Forwarded-For (rate limiting).
+  app.set('trust proxy', env.TRUST_PROXY);
 
   app.use(helmet());
   app.use(cors({ origin: env.CORS_ORIGIN.split(',').map((o) => o.trim()) }));
@@ -31,6 +33,8 @@ export function createApp(): Application {
     );
   }
 
+  // The bare host URL leads to the interactive API docs.
+  app.get('/', (_req, res) => res.redirect('/api/docs/'));
   app.use('/api', apiRouter);
 
   app.use(notFoundHandler);

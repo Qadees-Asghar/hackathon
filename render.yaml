@@ -1,0 +1,27 @@
+# Render blueprint: one Docker web service for the SyncGuard API.
+# The database is Neon (free Postgres); paste its connection string as DATABASE_URL when Render asks.
+# Guide: docs/DEPLOYMENT.md
+services:
+  - type: web
+    name: syncguard-api
+    runtime: docker
+    plan: free
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        sync: false # secret: Neon connection string, entered in the Render dashboard
+      - key: DB_SSL
+        value: "true"
+      - key: TRUST_PROXY
+        value: "1"
+      - key: CORS_ORIGIN
+        value: http://localhost:5173 # add the deployed frontend URL here, comma-separated
+      - key: DEFAULT_STRATEGY
+        value: FIELD_MERGE_LWW
+      - key: RATE_LIMIT_MAX
+        value: "300"
