@@ -7,7 +7,9 @@ SyncGuard versions every record, detects when a client submits a change based on
 version, resolves the conflict with a documented strategy, lets clients pull everything that changed
 since their last sync, and keeps a full audit history of updates and conflict outcomes.
 
-**Live demo:** see [Try it](#try-it). Interactive API docs at `/api/docs`.
+**Live (Vercel + Neon):** API https://syncguard-api.vercel.app/api | two-device demo https://syncguard-api.vercel.app/demo/ | Swagger https://syncguard-api.vercel.app/api/docs
+
+First request after idle may take a few seconds while the serverless function and Neon wake up.
 
 ## Team Dedsec
 
@@ -62,7 +64,7 @@ record, its version snapshot, the audit row and the conflict row together. Detai
 | 2 | Clients + API keys, records CRUD, push/pull, change feed, conflict detection | Done |
 | 3 | Resolution strategies (field merge, priority), audit and history endpoints | Done |
 | 4 | Swagger UI, Postman collection, cURL examples, demo script | Done |
-| 5 | Deployment readiness (Render + Neon), see [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) | Done, not deployed yet |
+| 5 | Deployment: live on Vercel + Neon (`backend/vercel.json`); Render blueprint kept as an alternative, see [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) | Done, live |
 | 6 | Submission polish: requirement map, architecture | Done |
 | 7 | Demo UI: React app in `frontend/` (Hozaifa) plus a no-build fallback at `/demo` | Done |
 
