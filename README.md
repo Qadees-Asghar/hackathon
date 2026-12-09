@@ -15,7 +15,8 @@ since their last sync, and keeps a full audit history of updates and conflict ou
 | 1 | Backend skeleton, schema, frozen API contract | Done |
 | 2 | Clients + API keys, records CRUD, push/pull, change feed, conflict detection | Done |
 | 3 | Resolution strategies (field merge, priority), audit and history endpoints | Done |
-| 4-7 | Postman/cURL, Swagger, demo UI, deployment | Next |
+| 4 | Swagger UI, Postman collection, cURL examples, demo script | Done |
+| 5-7 | Demo UI, deployment, final polish | Next |
 
 The API is specified in [docs/API_CONTRACT.md](docs/API_CONTRACT.md); conflict rules in
 [docs/CONFLICT_RESOLUTION.md](docs/CONFLICT_RESOLUTION.md). Per-phase work logs and handoffs:
@@ -44,6 +45,17 @@ Port 5432 already in use? Start Postgres on another port and point the backend a
 SYNCGUARD_DB_PORT=5433 docker compose up -d    # then set DB_PORT=5433 in backend/.env
 ```
 
+## Try it
+
+With the server running:
+
+| What | How |
+|---|---|
+| Interactive API docs | open http://localhost:4000/api/docs (register a client, click Authorize, paste the key) |
+| Full demo in the terminal | `scripts/demo.sh` (bash + curl + node): two devices, offline edits, conflict, convergence |
+| Postman | import `postman/SyncGuard.postman_collection.json`, then Run collection (34 requests, all with tests) |
+| cURL examples with sample data | [docs/API_EXAMPLES.md](docs/API_EXAMPLES.md) |
+
 ## Checks
 
 ```bash
@@ -57,6 +69,8 @@ CI runs the same steps plus `npm audit --omit=dev --audit-level=high` on every p
 
 - [docs/PLAN.md](docs/PLAN.md) - audit of the starting repository, design decisions, roadmap, team split
 - [docs/API_CONTRACT.md](docs/API_CONTRACT.md) - frozen API v1
+- [docs/API_EXAMPLES.md](docs/API_EXAMPLES.md) - cURL examples with sample data
+- [docs/CONFLICT_RESOLUTION.md](docs/CONFLICT_RESOLUTION.md) - conflict detection and resolution rules
 - [docs/DATABASE.md](docs/DATABASE.md) - schema and concurrency mechanisms
 
 ## Team rules (short)
