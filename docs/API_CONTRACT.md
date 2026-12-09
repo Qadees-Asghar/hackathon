@@ -162,18 +162,31 @@ with no new version if the base is current, otherwise `merged` (idempotent, no n
 | Method | Path | Auth | Phase | Status |
 |---|---|---|---|---|
 | GET | `/health` | none | 1 | Implemented |
-| POST | `/clients` | admin token if `ADMIN_TOKEN` set | 2 | Planned |
-| GET | `/clients/me` | key | 2 | Planned |
-| GET | `/records` | key | 2 | Planned |
-| GET | `/records/:id` | key | 2 | Planned |
+| POST | `/clients` | admin token if `ADMIN_TOKEN` set | 2 | Implemented |
+| GET | `/clients/me` | key | 2 | Implemented |
+| GET | `/records` | key | 2 | Implemented |
+| GET | `/records/:id` | key | 2 | Implemented |
 | GET | `/records/:id/history` | key | 3 | Planned |
-| POST | `/records` | key | 2 | Planned |
-| PUT | `/records/:id` | key | 2 | Planned |
-| DELETE | `/records/:id` | key | 2 | Planned |
-| POST | `/sync/push` | key | 2 | Planned |
-| GET | `/sync/pull` | key | 2 | Planned |
+| POST | `/records` | key | 2 | Implemented |
+| PUT | `/records/:id` | key | 2 | Implemented |
+| DELETE | `/records/:id` | key | 2 | Implemented |
+| POST | `/sync/push` | key | 2 | Implemented |
+| GET | `/sync/pull` | key | 2 | Implemented |
 | GET | `/audit` | key | 3 | Planned |
 | GET | `/conflicts` | key | 3 | Planned |
+
+**Phase 2 limitation:** conflicts are detected, recorded in `conflicts` and reported, but every
+strategy currently resolves as `REJECT` (outcome `rejected`, nothing written). Phase 3 implements
+FIELD_MERGE_LWW and FIELD_PRIORITY; the response shape does not change.
+
+Codes used in `OperationResult.error` for `invalid` outcomes:
+
+| code | Meaning | Single-op HTTP |
+|---|---|---|
+| `NOT_FOUND` | update/delete of a record id that never existed | 404 |
+| `VERSION_AHEAD` | `baseVersion` higher than the server version | 400 |
+| `RECORD_DELETED` | update of a deleted record based on its current version | 400 |
+| `COLLECTION_MISMATCH` | create reuses an id that belongs to another collection | 400 |
 
 ### GET /health
 
@@ -289,6 +302,8 @@ Query: `since` (integer >= 0, optional - defaults to this client's stored `lastP
 - `nextCursor`: `changeSeq` of the last item returned, or `since` if none. Pass it as `since` next
   time. The server also stores it as the client's `lastPullCursor` (only ever moves forward).
 - `hasMore`: true when more changes exist beyond `limit`; call again with `nextCursor`.
+- A pull filtered by `collection` does **not** update the stored `lastPullCursor` (it has not seen
+  the other collections); it only updates `lastPullAt`.
 - Guarantee: no committed change is ever skipped (see PLAN.md D4).
 - New client: call without `since` (stored cursor is 0) to receive the full current dataset.
 
@@ -353,3 +368,6 @@ Newest first.
 ## Changelog
 
 - v1 (2026-12-09): initial frozen contract.
+- v1.1 (2026-12-09, non-breaking clarifications from Phase 2): listed the `invalid` error codes;
+  collection-filtered pull does not move the stored cursor; a duplicate submission is not logged as
+  a second audit row (the unique key forbids it), the original row stands.

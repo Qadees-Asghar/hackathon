@@ -12,13 +12,13 @@ since their last sync, and keeps a full audit history of updates and conflict ou
 | Phase | Scope | State |
 |---|---|---|
 | 0 | Audit and plan | Done - [docs/PLAN.md](docs/PLAN.md) |
-| 1 | Backend skeleton, schema, frozen API contract | Done - this branch |
-| 2 | Clients, records, push/pull | Next |
-| 3 | Conflict detection, strategies, audit | Planned |
-| 4-7 | Tests, demo, UI, extras | Planned |
+| 1 | Backend skeleton, schema, frozen API contract | Done |
+| 2 | Clients + API keys, records CRUD, push/pull, change feed, conflict detection | Done |
+| 3 | Resolution strategies (field merge, priority), audit and history endpoints | Next |
+| 4-7 | More tests, demo, UI, extras | Planned |
 
-Only `GET /api/health` is implemented so far. The full API is specified in
-[docs/API_CONTRACT.md](docs/API_CONTRACT.md).
+The API is specified in [docs/API_CONTRACT.md](docs/API_CONTRACT.md); its endpoint table shows what
+is implemented. Until Phase 3, stale changes are detected and recorded but resolved as REJECT.
 
 ## Stack
 
