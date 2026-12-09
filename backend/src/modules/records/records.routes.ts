@@ -5,6 +5,7 @@ import { sendSuccess } from '../../common/utils/api-response';
 import { asyncHandler } from '../../common/utils/async-handler';
 import { clientAuth } from '../../middlewares/client-auth';
 import { validate } from '../../middlewares/validate';
+import { auditService } from '../audit/audit.service';
 import { OperationInput } from '../sync/sync.dto';
 import { OperationResult, syncService } from '../sync/sync.service';
 import {
@@ -61,6 +62,16 @@ router.get(
   validate(getRecordSchema),
   asyncHandler(async (req, res) => {
     sendSuccess(res, await recordsService.get(req.params.id));
+  }),
+);
+
+router.get(
+  '/:id/history',
+  validate(getRecordSchema),
+  asyncHandler(async (req, res) => {
+    const history = await auditService.history(req.params.id);
+    if (!history) throw new NotFoundError(`Record ${req.params.id} does not exist`);
+    sendSuccess(res, history);
   }),
 );
 
