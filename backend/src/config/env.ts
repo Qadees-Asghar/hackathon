@@ -22,10 +22,10 @@ const envSchema = z
     DB_USERNAME: z.string().default('postgres'),
     DB_PASSWORD: z.string().default('postgres'),
     DB_NAME: z.string().default('syncguard'),
-    DB_SSL: z
-      .string()
-      .optional()
-      .transform((v) => v === 'true'),
+    /** false (local), true (TLS with certificate check, e.g. Neon), no-verify (TLS, self-signed certs). */
+    DB_SSL: z.enum(['false', 'true', 'no-verify']).default('false'),
+    /** Number of reverse proxies in front of the app (Render, Railway: 1). Needed for correct client IPs. */
+    TRUST_PROXY: z.coerce.number().int().min(0).default(0),
 
     DEFAULT_STRATEGY: z.enum(STRATEGIES).default('FIELD_MERGE_LWW'),
     ADMIN_TOKEN: z.preprocess(emptyToUndefined, z.string().min(8).optional()),
