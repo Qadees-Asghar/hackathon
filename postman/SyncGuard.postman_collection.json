@@ -1,0 +1,1561 @@
+{
+  "info": {
+    "name": "SyncGuard API",
+    "description": "SyncGuard demo and API reference. Set baseUrl (default http://localhost:4000/api), then run the whole collection in order (Run collection). Folder 0 registers two devices and stores their keys; every request has tests.\n\nFull contract: docs/API_CONTRACT.md. Swagger UI: {{baseUrl}}/docs",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:4000/api"
+    },
+    {
+      "key": "keyA",
+      "value": ""
+    },
+    {
+      "key": "keyB",
+      "value": ""
+    },
+    {
+      "key": "clientA",
+      "value": ""
+    },
+    {
+      "key": "clientB",
+      "value": ""
+    },
+    {
+      "key": "taskId",
+      "value": ""
+    },
+    {
+      "key": "prioTaskId",
+      "value": ""
+    },
+    {
+      "key": "rejectTaskId",
+      "value": ""
+    },
+    {
+      "key": "batchId",
+      "value": ""
+    },
+    {
+      "key": "retryOp",
+      "value": ""
+    },
+    {
+      "key": "retryRecord",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "0. Setup",
+      "description": "Register two devices. Run this folder first; the keys are stored in collection variables.",
+      "item": [
+        {
+          "name": "Health",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/health",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "health"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test(\"db ok\", () => { pm.expect(res.data.db).to.eql('ok') });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Register Laptop A (priority 10)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/clients",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "clients"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Laptop A\",\n  \"priority\": 10\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "pm.test('status 201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('keyA', res.data.apiKey);",
+                  "pm.collectionVariables.set('clientA', res.data.clientId);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Register Phone B (priority 1)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/clients",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "clients"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Phone B\",\n  \"priority\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "pm.test('status 201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('keyB', res.data.apiKey);",
+                  "pm.collectionVariables.set('clientB', res.data.clientId);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Laptop A sync state",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{keyA}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/clients/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "clients",
+                "me"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test(\"has cursor\", () => { pm.expect(res.data).to.have.property('changesBehind') });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "1. Demo flow (LWW field merge)",
+      "description": "The scenario from docs/API_CONTRACT.md section 3: both devices edit the same task offline, B syncs last, priority merges, title collides and the later arrival wins. Both end with identical data.",
+      "item": [
+        {
+          "name": "A creates a task",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{keyA}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/records",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "records"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"collection\": \"tasks\",\n  \"data\": {\n    \"title\": \"Buy milk\",\n    \"status\": \"open\",\n    \"priority\": 2,\n    \"assignee\": null\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "pm.test('status 201', () => pm.response.to.have.status(201));",
+                  "pm.test(\"version 1\", () => { pm.expect(res.data.version).to.eql(1) });",
+                  "pm.collectionVariables.set('taskId', res.data.recordId);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "B pulls (sees v1)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{keyB}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/sync/pull",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "sync",
+                "pull"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test(\"task at v1\", () => { const r = res.data.changes.find(c => c.id === pm.collectionVariables.get('taskId')); pm.expect(r.version).to.eql(1) });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "A (offline edit) pushes title change",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{keyA}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/sync/push",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "sync",
+                "push"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"operations\": [\n    {\n      \"operationId\": \"{{$guid}}\",\n      \"type\": \"update\",\n      \"recordId\": \"{{taskId}}\",\n      \"baseVersion\": 1,\n      \"data\": {\n        \"title\": \"Buy bread\"\n      }\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test(\"applied v2\", () => { pm.expect(res.data.results[0].outcome).to.eql('applied'); pm.expect(res.data.results[0].version).to.eql(2) });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "B (offline edit, base v1) pushes title + priority",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{keyB}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/sync/push",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "sync",
+                "push"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"operations\": [\n    {\n      \"operationId\": \"{{$guid}}\",\n      \"type\": \"update\",\n      \"recordId\": \"{{taskId}}\",\n      \"baseVersion\": 1,\n      \"data\": {\n        \"title\": \"Buy oat milk\",\n        \"priority\": 5\n      }\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test(\"conflict_resolved v3\", () => { pm.expect(res.data.results[0].outcome).to.eql('conflict_resolved'); pm.expect(res.data.results[0].version).to.eql(3) });",
+                  "pm.test(\"title: incoming wins\", () => { pm.expect(res.data.results[0].conflict.fieldDecisions.find(d => d.field === 'title').winner).to.eql('incoming') });",
+                  "pm.test(\"priority: merged\", () => { pm.expect(res.data.results[0].conflict.fieldDecisions.find(d => d.field === 'priority').winner).to.eql('merged') });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "A pulls (gets v3, converged)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{keyA}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/sync/pull",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "sync",
+                "pull"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test(\"A holds v3\", () => { const r = res.data.changes.find(c => c.id === pm.collectionVariables.get('taskId')); pm.expect(r.version).to.eql(3); pm.expect(r.data).to.include({ title: 'Buy oat milk', priority: 5 }) });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Conflict log for the task",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{keyA}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/conflicts?recordId={{taskId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "conflicts"
+              ],
+              "query": [
+                {
+                  "key": "recordId",
+                  "value": "{{taskId}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test(\"one conflict, Buy bread kept\", () => { pm.expect(res.data.items).to.have.length(1); pm.expect(res.data.items[0].serverData.title).to.eql('Buy bread') });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Version history of the task",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{keyA}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/records/{{taskId}}/history",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "records",
+                "{{taskId}}",
+                "history"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test(\"three versions\", () => { pm.expect(res.data.versions.map(v => v.data.title)).to.eql(['Buy milk', 'Buy bread', 'Buy oat milk']) });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "2. FIELD_PRIORITY",
+      "description": "Laptop A (priority 10) changes status first; Phone B (priority 1) cannot override it, but its other field still merges.",
+      "item": [
+        {
+          "name": "A creates a task",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{keyA}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/records",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "records"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"collection\": \"tasks\",\n  \"data\": {\n    \"title\": \"Ship release\",\n    \"status\": \"open\",\n    \"note\": \"\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "pm.test('status 201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('prioTaskId', res.data.recordId);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "A sets status blocked",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{keyA}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/sync/push",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "sync",
+                "push"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"operations\": [\n    {\n      \"operationId\": \"{{$guid}}\",\n      \"type\": \"update\",\n      \"recordId\": \"{{prioTaskId}}\",\n      \"baseVersion\": 1,\n      \"data\": {\n        \"status\": \"blocked\"\n      }\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test(\"applied\", () => { pm.expect(res.data.results[0].outcome).to.eql('applied') });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "B (base v1) sets status done + note, FIELD_PRIORITY",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{keyB}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/sync/push",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "sync",
+                "push"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"operations\": [\n    {\n      \"operationId\": \"{{$guid}}\",\n      \"type\": \"update\",\n      \"recordId\": \"{{prioTaskId}}\",\n      \"baseVersion\": 1,\n      \"data\": {\n        \"status\": \"done\",\n        \"note\": \"tested on phone\"\n      }\n    }\n  ],\n  \"strategy\": \"FIELD_PRIORITY\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test(\"status kept by higher priority\", () => { pm.expect(res.data.results[0].record.data.status).to.eql('blocked') });",
+                  "pm.test(\"note merged\", () => { pm.expect(res.data.results[0].record.data.note).to.eql('tested on phone') });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "3. REJECT",
+      "description": "With REJECT nothing stale is written. The single-op endpoint answers 409; the client must pull and retry.",
+      "item": [
+        {
+          "name": "A creates a task",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{keyA}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/records",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "records"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"collection\": \"tasks\",\n  \"data\": {\n    \"title\": \"Pay rent\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "pm.test('status 201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('rejectTaskId', res.data.recordId);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "A updates title",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{keyA}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/records/{{rejectTaskId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "records",
+                "{{rejectTaskId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"baseVersion\": 1,\n  \"data\": {\n    \"title\": \"Pay rent today\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "pm.test('status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "B (stale base v1) updates with REJECT -> 409",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{keyB}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/records/{{rejectTaskId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "records",
+                "{{rejectTaskId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"baseVersion\": 1,\n  \"data\": {\n    \"title\": \"Pay rent tomorrow\"\n  },\n  \"strategy\": \"REJECT\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "pm.test('status 409', () => pm.response.to.have.status(409));",
+                  "pm.test(\"rejected, server value kept\", () => { pm.expect(res.error.details.outcome).to.eql('rejected'); pm.expect(res.error.details.record.data.title).to.eql('Pay rent today') });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "4. Deletes and offline batches",
+      "item": [
+        {
+          "name": "B pushes an offline batch (create, update, delete)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{keyB}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/sync/push",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "sync",
+                "push"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"operations\": [\n    {\n      \"operationId\": \"{{$guid}}\",\n      \"type\": \"create\",\n      \"recordId\": \"{{batchId}}\",\n      \"collection\": \"notes\",\n      \"data\": {\n        \"body\": \"written offline\"\n      }\n    },\n    {\n      \"operationId\": \"{{$guid}}\",\n      \"type\": \"update\",\n      \"recordId\": \"{{batchId}}\",\n      \"baseVersion\": 1,\n      \"data\": {\n        \"body\": \"edited offline\"\n      }\n    },\n    {\n      \"operationId\": \"{{$guid}}\",\n      \"type\": \"delete\",\n      \"recordId\": \"{{batchId}}\",\n      \"baseVersion\": 2\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('batchId', pm.variables.replaceIn(\"{{$guid}}\"));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test(\"all applied, v3 tombstone\", () => { pm.expect(res.data.results.map(r => r.outcome)).to.eql(['applied','applied','applied']); pm.expect(res.data.results[2].record.deleted).to.eql(true) });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "A deletes the demo task while B edits it (delete wins)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{keyA}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/records/{{taskId}}?baseVersion=3",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "records",
+                "{{taskId}}"
+              ],
+              "query": [
+                {
+                  "key": "baseVersion",
+                  "value": "3"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test(\"deleted\", () => { pm.expect(res.data.record.deleted).to.eql(true) });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "B stale edit of the deleted task",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{keyB}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/sync/push",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "sync",
+                "push"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"operations\": [\n    {\n      \"operationId\": \"{{$guid}}\",\n      \"type\": \"update\",\n      \"recordId\": \"{{taskId}}\",\n      \"baseVersion\": 3,\n      \"data\": {\n        \"title\": \"too late\"\n      }\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test(\"stays deleted\", () => { pm.expect(res.data.results[0].record.deleted).to.eql(true); pm.expect(res.data.results[0].outcome).to.eql('conflict_resolved') });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "5. Idempotent retries",
+      "description": "The same operationId sent twice (e.g. the network dropped the first response) is applied once.",
+      "item": [
+        {
+          "name": "Push with a fixed operationId",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{keyA}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/sync/push",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "sync",
+                "push"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"operations\": [\n    {\n      \"operationId\": \"{{retryOp}}\",\n      \"type\": \"create\",\n      \"collection\": \"tasks\",\n      \"data\": {\n        \"title\": \"Once only\"\n      }\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('retryOp', 'retry-' + Date.now());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test(\"applied\", () => { pm.expect(res.data.results[0].outcome).to.eql('applied') });",
+                  "pm.collectionVariables.set('retryRecord', res.data.results[0].recordId);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Retry the same operation",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{keyA}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/sync/push",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "sync",
+                "push"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"operations\": [\n    {\n      \"operationId\": \"{{retryOp}}\",\n      \"type\": \"create\",\n      \"collection\": \"tasks\",\n      \"data\": {\n        \"title\": \"Once only\"\n      }\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test(\"duplicate, same record\", () => { pm.expect(res.data.results[0].outcome).to.eql('duplicate'); pm.expect(res.data.results[0].originalOutcome).to.eql('applied'); pm.expect(res.data.results[0].recordId).to.eql(pm.collectionVariables.get('retryRecord')) });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Idempotency-Key on the single-op endpoint",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{keyA}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{retryOp}}-rest"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/records",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "records"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"collection\": \"tasks\",\n  \"data\": {\n    \"title\": \"Also once\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "pm.test(\"201 first time, 200 duplicate after\", () => { pm.expect([200, 201]).to.include(pm.response.code) });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "6. Sync state and audit",
+      "item": [
+        {
+          "name": "B sync state (changesBehind)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{keyB}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/clients/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "clients",
+                "me"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test(\"has serverCursor\", () => { pm.expect(res.data.serverCursor).to.be.a('number') });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "B pulls with paging (limit 2)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{keyB}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/sync/pull?limit=2",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "sync",
+                "pull"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "2"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test(\"at most 2\", () => { pm.expect(res.data.changes.length).to.be.at.most(2) });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Full replay from cursor 0",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{keyA}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/sync/pull?since=0&limit=500",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "sync",
+                "pull"
+              ],
+              "query": [
+                {
+                  "key": "since",
+                  "value": "0"
+                },
+                {
+                  "key": "limit",
+                  "value": "500"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "pm.test('status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Audit log (newest first)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{keyA}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/audit?limit=20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "audit"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "20"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test(\"has items\", () => { pm.expect(res.data.items.length).to.be.above(0) });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Audit: only conflicts resolved",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{keyA}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/audit?outcome=conflict_resolved",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "audit"
+              ],
+              "query": [
+                {
+                  "key": "outcome",
+                  "value": "conflict_resolved"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test(\"filtered\", () => { res.data.items.forEach(i => pm.expect(i.outcome).to.eql('conflict_resolved')) });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "All conflicts",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{keyA}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/conflicts",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "conflicts"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "pm.test('status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List tasks",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{keyA}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/records?collection=tasks",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "records"
+              ],
+              "query": [
+                {
+                  "key": "collection",
+                  "value": "tasks"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "pm.test('status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "7. Errors",
+      "item": [
+        {
+          "name": "No API key -> 401",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/records",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "records"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "pm.test('status 401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Base version from the future -> 400 VERSION_AHEAD",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{keyA}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/records/{{rejectTaskId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "records",
+                "{{rejectTaskId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"baseVersion\": 99,\n  \"data\": {\n    \"title\": \"x\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "pm.test('status 400', () => pm.response.to.have.status(400));",
+                  "pm.test(\"code\", () => { pm.expect(res.error.code).to.eql('VERSION_AHEAD') });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Nested data -> 400 VALIDATION_FAILED",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{keyA}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/records",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "records"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"collection\": \"tasks\",\n  \"data\": {\n    \"meta\": {\n      \"nested\": true\n    }\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "pm.test('status 400', () => pm.response.to.have.status(400));",
+                  "pm.test(\"code\", () => { pm.expect(res.error.code).to.eql('VALIDATION_FAILED') });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Unknown record -> 404",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{keyA}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/records/00000000-0000-4000-8000-000000000000",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "records",
+                "00000000-0000-4000-8000-000000000000"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "pm.test('status 404', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

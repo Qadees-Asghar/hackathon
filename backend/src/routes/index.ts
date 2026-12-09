@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { docsRoutes } from '../docs/docs.routes';
 import { auditRoutes, conflictsRoutes } from '../modules/audit/audit.routes';
 import { clientsRoutes } from '../modules/clients/clients.routes';
 import { healthRoutes } from '../modules/health/health.routes';
@@ -9,6 +10,7 @@ import { syncRoutes } from '../modules/sync/sync.routes';
 export const apiRouter = Router();
 
 apiRouter.use('/health', healthRoutes);
+apiRouter.use('/docs', docsRoutes);
 apiRouter.use('/clients', clientsRoutes);
 apiRouter.use('/records', recordsRoutes);
 apiRouter.use('/sync', syncRoutes);
