@@ -55,7 +55,7 @@ record, its version snapshot, the audit row and the conflict row together. Detai
 | 4 | Swagger UI, Postman collection, cURL examples, demo script | Done |
 | 5 | Deployment readiness (Render + Neon), see [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) | Done, not deployed yet |
 | 6 | Submission polish: requirement map, architecture | Done |
-| 7 | Built-in two-device demo page at `/demo` | Done |
+| 7 | Demo UI: React app in `frontend/` (Hozaifa) plus a no-build fallback at `/demo` | Done |
 
 The API is specified in [docs/API_CONTRACT.md](docs/API_CONTRACT.md); conflict rules in
 [docs/CONFLICT_RESOLUTION.md](docs/CONFLICT_RESOLUTION.md). Per-phase work logs and handoffs:
@@ -90,6 +90,7 @@ With the server running:
 
 | What | How |
 |---|---|
+| Full demo app (React, Hozaifa) | `cd frontend && npm ci && npm run dev`, open http://localhost:5173 (see [frontend/README.md](frontend/README.md)) |
 | Two-device demo in the browser | open http://localhost:4000/demo (go offline on both, edit the same task, sync, read the conflict log) |
 | Interactive API docs | open http://localhost:4000/api/docs (register a client, click Authorize, paste the key) |
 | Full demo in the terminal | `scripts/demo.sh` (bash + curl + node): two devices, offline edits, conflict, convergence |
