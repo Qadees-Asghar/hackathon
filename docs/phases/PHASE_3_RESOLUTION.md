@@ -20,7 +20,7 @@ history of updates and conflict outcomes). After this phase all six SyncGuard re
 
 ## Verification
 
-- 85 tests (23 unit, 62 integration) against real Postgres, all passing; typecheck, build and
+- 85 tests (21 unit, 64 integration) against real Postgres, all passing; typecheck, build and
   `npm audit --audit-level=high` pass.
 - The demo flow from the contract runs end to end as a test (`resolution.test.ts`).
 - 10 parallel stale edits to different fields: 1 applied, 9 merged, all 10 values present, v11.

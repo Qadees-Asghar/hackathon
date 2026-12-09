@@ -7,6 +7,43 @@ SyncGuard versions every record, detects when a client submits a change based on
 version, resolves the conflict with a documented strategy, lets clients pull everything that changed
 since their last sync, and keeps a full audit history of updates and conflict outcomes.
 
+**Live demo:** see [Try it](#try-it). Interactive API docs at `/api/docs`.
+
+## How SyncGuard meets the challenge
+
+| # | Requirement | How | Where (code / proof) |
+|---|---|---|---|
+| 1 | Create, update, delete from multiple clients | Clients register and get an API key; each operation is tagged with its client. Offline batches via `POST /sync/push`, single ops via `/records` | `modules/clients`, `modules/sync/sync.service.ts`; `tests/integration/records.test.ts` |
+| 2 | Version per record + client sync state | Integer `version` per record (+1 per change), full snapshot per version; per-client `lastPullCursor`, `lastPushAt`, `changesBehind` | `GET /clients/me`, `GET /records/:id/history`; `tests/integration/clients.test.ts` |
+| 3 | Detect changes based on the same older version | Each write locks the row and compares `baseVersion` with the current version inside one transaction | `sync.service.ts` (`decide`); 20 parallel stale writers in `tests/integration/sync.test.ts` |
+| 4 | Clear conflict strategy | Default **FIELD_MERGE_LWW**: three-way field merge, same-field collision goes to the later arrival at the server (no device clocks). Second: **FIELD_PRIORITY** (per-field writer priority). Third: **REJECT** | `modules/conflict/resolve.ts` (pure); 21 unit tests; [docs/CONFLICT_RESOLUTION.md](docs/CONFLICT_RESOLUTION.md) |
+| 5 | Sync API: changes since last sync point | `GET /sync/pull`: global change cursor, paging, tombstones; never skips a committed change (writes serialised by an advisory lock) | concurrent puller test in `sync.test.ts` |
+| 6 | Audit history of updates and conflict outcomes | Every operation (any outcome) in `operations`; every conflict with base/server/incoming/result and per-field decisions in `conflicts` | `GET /audit`, `GET /conflicts`; `tests/integration/resolution.test.ts` |
+
+Nice-to-haves: second (and third) strategy, idempotency keys (`operationId` / `Idempotency-Key`,
+retry-safe), Swagger UI, Postman collection, 90 automated tests against real PostgreSQL, CI on every PR.
+
+## Architecture
+
+```mermaid
+flowchart LR
+  A[Laptop A] -- push/pull --> API
+  B[Phone B] -- push/pull --> API
+  subgraph API[SyncGuard API - Express + TypeScript]
+    R[routes + Zod validation] --> S[sync engine<br/>1 transaction per op]
+    S --> C[conflict engine<br/>pure three-way merge]
+  end
+  S -- advisory lock, SELECT FOR UPDATE --> DB[(PostgreSQL)]
+  DB --- T1[records<br/>current state + change_seq]
+  DB --- T2[record_versions<br/>every version]
+  DB --- T3[operations<br/>audit + idempotency]
+  DB --- T4[conflicts<br/>all three versions + decisions]
+```
+
+One operation = one transaction: lock, idempotency check, version compare, resolve, then write the
+record, its version snapshot, the audit row and the conflict row together. Details:
+[docs/DATABASE.md](docs/DATABASE.md), design decisions: [docs/PLAN.md](docs/PLAN.md).
+
 ## Status
 
 | Phase | Scope | State |
@@ -17,7 +54,8 @@ since their last sync, and keeps a full audit history of updates and conflict ou
 | 3 | Resolution strategies (field merge, priority), audit and history endpoints | Done |
 | 4 | Swagger UI, Postman collection, cURL examples, demo script | Done |
 | 5 | Deployment readiness (Render + Neon), see [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) | Done, not deployed yet |
-| 6-7 | Demo UI (frontend/), final polish | In progress |
+| 6 | Submission polish: requirement map, architecture | Done |
+| 7 | Demo UI (`frontend/`, two-device simulator) | In progress (Hozaifa) |
 
 The API is specified in [docs/API_CONTRACT.md](docs/API_CONTRACT.md); conflict rules in
 [docs/CONFLICT_RESOLUTION.md](docs/CONFLICT_RESOLUTION.md). Per-phase work logs and handoffs:
