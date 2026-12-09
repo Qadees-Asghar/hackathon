@@ -9,6 +9,15 @@ since their last sync, and keeps a full audit history of updates and conflict ou
 
 **Live demo:** see [Try it](#try-it). Interactive API docs at `/api/docs`.
 
+## Team Dedsec
+
+| Member | GitHub |
+|---|---|
+| Abu Bakar (team leader) | [@abubakkkar](https://github.com/abubakkkar) |
+| Qadees Asghar | [@Qadees-Asghar](https://github.com/Qadees-Asghar) |
+| Muhammad Hozaifa Ali | [@hozaifa-ali](https://github.com/hozaifa-ali) |
+| Abdul Basit | [@Imbasit8600](https://github.com/Imbasit8600) |
+
 ## How SyncGuard meets the challenge
 
 | # | Requirement | How | Where (code / proof) |
