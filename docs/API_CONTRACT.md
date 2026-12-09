@@ -166,18 +166,16 @@ with no new version if the base is current, otherwise `merged` (idempotent, no n
 | GET | `/clients/me` | key | 2 | Implemented |
 | GET | `/records` | key | 2 | Implemented |
 | GET | `/records/:id` | key | 2 | Implemented |
-| GET | `/records/:id/history` | key | 3 | Planned |
+| GET | `/records/:id/history` | key | 3 | Implemented |
 | POST | `/records` | key | 2 | Implemented |
 | PUT | `/records/:id` | key | 2 | Implemented |
 | DELETE | `/records/:id` | key | 2 | Implemented |
 | POST | `/sync/push` | key | 2 | Implemented |
 | GET | `/sync/pull` | key | 2 | Implemented |
-| GET | `/audit` | key | 3 | Planned |
-| GET | `/conflicts` | key | 3 | Planned |
+| GET | `/audit` | key | 3 | Implemented |
+| GET | `/conflicts` | key | 3 | Implemented |
 
-**Phase 2 limitation:** conflicts are detected, recorded in `conflicts` and reported, but every
-strategy currently resolves as `REJECT` (outcome `rejected`, nothing written). Phase 3 implements
-FIELD_MERGE_LWW and FIELD_PRIORITY; the response shape does not change.
+All three strategies are implemented. Rules and examples: [CONFLICT_RESOLUTION.md](CONFLICT_RESOLUTION.md).
 
 Codes used in `OperationResult.error` for `invalid` outcomes:
 
@@ -371,3 +369,7 @@ Newest first.
 - v1.1 (2026-12-09, non-breaking clarifications from Phase 2): listed the `invalid` error codes;
   collection-filtered pull does not move the stored cursor; a duplicate submission is not logged as
   a second audit row (the unique key forbids it), the original row stands.
+- v1.2 (2026-12-09, non-breaking, Phase 3): a stale change whose resolved result equals the current
+  record writes no new version; it reports `merged`/`conflict_resolved` with `version` = current
+  version, and its conflict row has `resultVersion` = that version. Delete decisions appear in
+  `fieldDecisions` under the pseudo-field `_deleted`.

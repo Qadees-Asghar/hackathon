@@ -14,11 +14,12 @@ since their last sync, and keeps a full audit history of updates and conflict ou
 | 0 | Audit and plan | Done - [docs/PLAN.md](docs/PLAN.md) |
 | 1 | Backend skeleton, schema, frozen API contract | Done |
 | 2 | Clients + API keys, records CRUD, push/pull, change feed, conflict detection | Done |
-| 3 | Resolution strategies (field merge, priority), audit and history endpoints | Next |
-| 4-7 | More tests, demo, UI, extras | Planned |
+| 3 | Resolution strategies (field merge, priority), audit and history endpoints | Done |
+| 4-7 | Postman/cURL, Swagger, demo UI, deployment | Next |
 
-The API is specified in [docs/API_CONTRACT.md](docs/API_CONTRACT.md); its endpoint table shows what
-is implemented. Until Phase 3, stale changes are detected and recorded but resolved as REJECT.
+The API is specified in [docs/API_CONTRACT.md](docs/API_CONTRACT.md); conflict rules in
+[docs/CONFLICT_RESOLUTION.md](docs/CONFLICT_RESOLUTION.md). Per-phase work logs and handoffs:
+[docs/phases/](docs/phases/README.md).
 
 ## Stack
 
