@@ -1,0 +1,27 @@
+# Local PostgreSQL for development and integration tests.
+#   docker compose up -d
+# Creates two databases: `syncguard` (dev) and `syncguard_test` (tests).
+# If port 5432 is already taken on your machine, run with another host port:
+#   SYNCGUARD_DB_PORT=5433 docker compose up -d   (and set DB_PORT=5433 in backend/.env)
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: syncguard-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: syncguard
+    ports:
+      - '${SYNCGUARD_DB_PORT:-5432}:5432'
+    volumes:
+      - syncguard_pgdata:/var/lib/postgresql/data
+      - ./docker/postgres-init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U postgres']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  syncguard_pgdata:
